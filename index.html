@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>hub</title>
+    
+    <!-- 引入 FontAwesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* =========================================
+           1. 全局样式模块
+           ========================================= */
+        :root {
+            /* 定义复古粉色 */
+            --retro-pink: rgb(245, 212, 217);
+            --text-color: #fff;
+            --border-color: #fff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Courier New", Courier, monospace; /* 使用等宽字体增加复古感 */
+            color: var(--text-color);
+            background-color: #333;
+            height: 80vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* =========================================
+           2. 背景图片模块
+           ========================================= */
+        .bg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            
+            /* 
+             * [用户指南] 如何替换背景图？
+             * 请修改下面 url('...') 括号内的链接。
+             * 你可以使用本地图片路径 (例如 'images/my-bg.jpg') 
+             * 或者网络图片链接。
+             */
+            background-image: url('image/background.png');
+            
+            background-size: cover;
+            background-position: center;
+            z-index: -1;
+        }
+
+        .bg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 这里增加黑色遮罩，让浅粉色图标更清晰 */
+            background: rgba(0, 0, 0, 0.5); 
+            z-index: -1;
+        }
+
+        /* =========================================
+           3. 页面容器与视图切换模块
+           ========================================= */
+        .container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            /* 默认居中 */
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.3s ease; /* 加快一点切换速度 */
+        }
+
+        .hidden {
+            display: none !important;
+            opacity: 0;
+        }
+
+        /* =========================================
+           4. 首页 - 复古左上角图标模块
+           ========================================= */
+        #home-view {
+            /* 左上角对齐 */
+            justify-content: flex-start;
+            align-items: flex-start;
+            padding: 40px;
+        }
+
+        #home-view .folder-list {
+            display: flex;
+            gap: 50px; /* 图标之间的距离 */
+            flex-direction: row;
+        }
+
+        .folder-item {
+            /* 去除背景、模糊、阴影、圆角，实现扁平复古风 */
+            background: transparent; 
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            backdrop-filter: none;
+
+            width: auto;
+            height: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .folder-item:hover {
+            transform: scale(1.1); /* 复古风格简单的放大效果 */
+        }
+
+        .folder-icon {
+            /* 设置为浅粉色 (245, 212, 217) */
+            color: var(--retro-pink);
+            font-size: 2.5rem; /* 图标大小 */
+            margin-bottom: 8px;
+            /* 添加一点点文字阴影以防背景太亮看不清 */
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .folder-name {
+            color: var(--retro-pink);
+            font-size: 1rem;
+            font-weight: bold;
+            text-decoration: none; /* 去除下划线 */
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* =========================================
+           5. 第二层 - 复古相册模块
+           ========================================= */
+        #gallery-view {
+            background: rgba(0, 0, 0, 0);
+        }
+
+        .gallery-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            width: 90%;
+            max-width: 1000px;
+            position: relative;
+        }
+
+        .photo-frame {
+            /* 缩小展示区域 */
+            width: 60%; 
+            max-width: 800px;
+            
+            /* 强制设置边框为直角 (0) */
+            border-radius: 0; 
+            border: 2px solid var(--retro-pink); /* 加上一圈复古粉色边框 */
+            
+            height: 60vh;
+            background: #fff; /* 白色底色 */
+            /* 去除阴影，保持扁平 */
+            box-shadow: none; 
+            
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.2s ease;
+            display: block;
+        }
+
+        /* 复古风格的按钮：方形、直角、边框 */
+        .nav-btn {
+            background: transparent;
+            border: 2px solid var(--retro-pink);
+            color: var(--retro-pink);
+            width: 40px;
+            height: 40px;
+            border-radius: 0; /* 方形按钮 */
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+            text-shadow: 1px 1px 1px #000;
+        }
+
+        .nav-btn:hover {
+            background: var(--retro-pink);
+            color: #000; /* 悬停时反转颜色 */
+            text-shadow: none;
+        }
+
+        .caption-area {
+            position: absolute;
+            bottom: -50px;
+            text-align: center;
+            width: 100%;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        .caption-text {
+            font-size: 1.2rem;
+            color: var(--retro-pink);
+            margin-bottom: 7px;
+        }
+
+        .caption-counter {
+            font-size: 0.8rem;
+            color: var(--retro-pink);
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: transparent;
+            border: 2px solid var(--retro-pink);
+            color: var(--retro-pink);
+            padding: 5px 15px;
+            border-radius: 0;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+            text-shadow: 1px 1px 1px #000;
+        }
+
+        .back-btn:hover {
+            background: var(--retro-pink);
+            color: #000;
+        }
+
+        @media (max-width: 768px) {
+            #home-view { padding: 20px; }
+            .gallery-content { flex-direction: column; height: auto; }
+            .photo-frame { width: 100%; height: 40vh; }
+            .nav-btn {
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+            }
+            .btn-prev { left: 10px; }
+            .btn-next { right: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景层 -->
+    <div class="bg-layer"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="container">
+        
+        <!-- =========================================
+             6. HTML 结构：第一层 (首页)
+             ========================================= -->
+        <main id="home-view" class="view">
+            <div class="folder-list">
+                <!-- 文件夹 1 -->
+                <div class="folder-item" onclick="enterGallery('folder1')">
+                    <i class="fa-solid fa-folder folder-icon"></i>
+                    <div class="folder-name">♡</div>
+                </div>
+                <!-- 文件夹 2 -->
+                <div class="folder-item" onclick="enterGallery('folder2')">
+                    <i class="fa-solid fa-folder-open folder-icon"></i>
+                    <div class="folder-name">us</div>
+                </div>
+                <!-- 文件夹 3 -->
+                <div class="folder-item" onclick="enterGallery('folder3')">
+                    <i class="fa-solid fa-folder folder-icon"></i>
+                    <div class="folder-name">♡</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- =========================================
+             7. HTML 结构：第二层 (相册页)
+             ========================================= -->
+        <main id="gallery-view" class="view hidden">
+            <button class="back-btn" onclick="goHome()">
+                上一层^ ^
+            </button>
+
+            <div class="gallery-content">
+                <button class="nav-btn btn-prev" onclick="changePhoto(-1)">
+                    &lt;
+                </button>
+
+                <div class="photo-frame">
+                    <img id="current-photo" src="" alt="Gallery Photo">
+                    <div class="caption-area">
+                        <h3 id="photo-desc" class="caption-text">加载中...</h3>
+                        <span id="photo-index" class="caption-counter">1 / 5</span>
+                    </div>
+                </div>
+
+                <button class="nav-btn btn-next" onclick="changePhoto(1)">
+                    &gt;
+                </button>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- =========================================
+         8. JavaScript 数据配置区 (替换图片重点！)
+         ========================================= -->
+    <script>
+        /*
+         * [用户指南] 如何替换轮播展示的图片？
+         * 
+         * 1. 找到下面的 galleryData 对象。
+         * 2. 里面有三个 'folder' (对应左上角的三个图标)。
+         * 3. 修改 'src': '...' 中的链接为你的图片地址。
+         * 4. 修改 'desc': '...' 中的文字为你想要的说明。
+         */
+        const galleryData = {
+            'folder1': [
+                { src: 'image/2025-02-02.png', desc: 'testtest能看见我吗' }
+            ],
+            'folder2': [
+                { src: 'image/2025-2-23.jpg', desc: '二月' }
+            ],
+            'folder3': [
+                { src: 'image/2025-5-5.jpg', desc: '五月' }
+            ]
+        };
+
+        let currentFolder = [];
+        let currentIndex = 0;
+
+        function enterGallery(folderId) {
+            currentFolder = galleryData[folderId];
+            currentIndex = 0;
+            updatePhotoDisplay();
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('gallery-view').classList.remove('hidden');
+        }
+
+        function goHome() {
+            document.getElementById('gallery-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+        }
+
+        function changePhoto(direction) {
+            currentIndex += direction;
+            if (currentIndex >= currentFolder.length) {
+                currentIndex = 0;
+            } else if (currentIndex < 0) {
+                currentIndex = currentFolder.length - 1;
+            }
+            updatePhotoDisplay();
+        }
+
+        function updatePhotoDisplay() {
+            const imgEl = document.getElementById('current-photo');
+            const descEl = document.getElementById('photo-desc');
+            const indexEl = document.getElementById('photo-index');
+            
+            const data = currentFolder[currentIndex];
+            imgEl.style.opacity = '0.5';
+
+            setTimeout(() => {
+                imgEl.src = data.src;
+                descEl.textContent = data.desc;
+                indexEl.textContent = `${currentIndex + 1} / ${currentFolder.length}`;
+                imgEl.onload = () => {
+                    imgEl.style.opacity = '1';
+                };
+            }, 150);
+        }
+    </script>
+</body>
+</html>
